@@ -2,5 +2,6 @@
 
 ## Expectations
 
-Generated metadata uses temporary-file replacement where practical. Validation
-returns non-zero errors with file paths, and re-running bootstrap is safe.
+`check` returns non-zero with `file:line` errors. Re-running `setup` changes
+nothing, and it never writes outside its markers. `where` is read-only and never
+checks out branches.

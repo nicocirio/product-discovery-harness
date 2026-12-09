@@ -1,68 +1,68 @@
-"""Contract checks for natural, guided product-skill protocols."""
+"""Contract checks for the three product skills (routing, effort and pilot fixes)."""
+from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_FILES = tuple(sorted((ROOT / "skills").glob("*/SKILL.md")))
+SKILLS = {"resume": ("product-resume", "medium"), "think": ("product-think", "high"), "deliver": ("product-deliver", "high")}
 
 
-def read_skill(skill_name: str) -> str:
-    return (ROOT / "skills" / skill_name / "SKILL.md").read_text(encoding="utf-8")
+def frontmatter_and_body(folder: str) -> tuple[dict, str]:
+    text = (ROOT / "skills" / folder / "SKILL.md").read_text(encoding="utf-8")
+    _, raw, body = text.split("---", 2)
+    return yaml.safe_load(raw), " ".join(body.split())
 
 
-def test_every_installed_skill_ends_with_one_recommended_next_focus() -> None:
-    # AC-001: every installed product skill has a uniform routing contract.
-    assert len(SKILL_FILES) == 19
-
-    for skill_file in SKILL_FILES:
-        content = skill_file.read_text(encoding="utf-8")
-        assert "## Output Contract" in content
-        assert content.count("Recommended next focus:") == 1, skill_file
+def test_exactly_three_skills_ship() -> None:
+    assert sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")) == sorted(SKILLS)
+    assert not (ROOT / "agents").exists()
 
 
-def test_entry_skills_do_not_require_workflow_expertise_or_automatic_decisions() -> None:
-    # AC-003: talk and resume are safe, no-expertise entry points.
-    talk = read_skill("talk")
-    resume = read_skill("resume")
+@pytest.mark.parametrize("folder", sorted(SKILLS))
+def test_frontmatter_routes_in_both_languages_and_sets_effort(folder: str) -> None:
+    meta, _ = frontmatter_and_body(folder)
+    name, effort = SKILLS[folder]
 
-    assert "$product-bootstrap" in talk
-    assert "Never imply automatic promotion, acceptance, or ID allocation." in " ".join(talk.split())
-    assert "$product-bootstrap" in resume
-    assert "Do not change accepted content without confirmation." in resume
-
-
-def test_specialist_skills_offer_actionable_recovery_routes() -> None:
-    # AC-002: missing prerequisites lead to helpful recovery, not opaque failure.
-    expected_routes = {
-        "audit": ("$product-bootstrap",),
-        "experience_evaluate": ("$product-experience-explore", "$product-landscape"),
-        "experience_explore": ("$product-landscape", "$product-opportunity-explore", "$product-talk"),
-        "experience_north": ("$product-talk",),
-        "feature_crystallize": ("$product-landscape", "$product-talk", "$product-experience-evaluate"),
-        "focus": ("$product-landscape", "$product-talk"),
-        "handoff": ("$product-landscape", "$product-feature-crystallize", "$product-talk"),
-        "landscape": ("$product-bootstrap",),
-        "opportunity_explore": ("$product-landscape", "$product-talk"),
-        "opportunity_map": ("$product-talk", "$product-reconcile"),
-        "reconcile": ("$product-landscape", "$product-talk"),
-        "review": ("$product-bootstrap",),
-        "review_current_state": ("$product-audit", "$product-bootstrap"),
-        "slice": ("$product-landscape",),
-        "synthesize": ("$product-talk", "$product-bootstrap"),
-        "validate": ("$product-bootstrap",),
-    }
-
-    for skill_name, routes in expected_routes.items():
-        content = read_skill(skill_name)
-        assert "## Preconditions" in content, skill_name
-        for route in routes:
-            assert route in content, f"{skill_name}: missing {route}"
+    assert meta["name"] == name
+    assert meta["effort"] == effort
+    description = meta["description"]
+    assert len(description) <= 1024
+    assert "Not for" in description
+    assert any(word in description for word in ("¿", "anotá", "construyamos", "estaba"))  # Spanish triggers
+    assert any(word in description for word in ("where was I", "write this idea down", "build it"))  # English triggers
+    others = [n for f, (n, _) in SKILLS.items() if f != folder]
+    assert all(other in description for other in others), "each skill names its siblings in 'Not for'"
 
 
-def test_readme_keeps_product_talk_as_the_normal_starting_point() -> None:
-    # AC-004: public onboarding stays aligned with the skill contract.
-    for readme_path in (ROOT / "README.md", ROOT / "README.es.md"):
-        content = readme_path.read_text(encoding="utf-8")
-        assert "$product-talk" in content
-        assert "checklist" in content.lower()
+def test_resume_runs_where_first_and_never_writes() -> None:
+    _, body = frontmatter_and_body("resume")
+    assert "Run `product-harness where` once" in body
+    assert "Do not read all of `decisions.md`" in body
+    assert '"Already on <default branch>"' in body and "cherry-picked or squash-merged" in body
+    assert "GUESSED" in body and "main_branch:" in body
+    assert "No percentages" in body
+    assert "## Writing None." in body
+
+
+def test_think_carries_write_discipline_and_similar_idea_question() -> None:
+    _, body = frontmatter_and_body("think")
+    assert "Same idea, or a different one?" in body
+    assert "Never merge it into the existing idea" in body
+    assert "Write only that record." in body
+    assert "the text of any active decision" in body
+    assert "change **only** the old entry's `status`" in body
+    assert "apply them only if the owner says yes" in body
+    assert "⚠️ **Careful: this clashes with something you decided.**" in body
+    assert "plain words first, ID in parentheses" in body
+
+
+def test_deliver_closes_only_on_merge_evidence_and_links_engineering() -> None:
+    _, body = frontmatter_and_body("deliver")
+    assert "Never write `done` without that evidence" in body
+    assert "already on the main branch (cherry-pick or squash)" in body
+    assert "$harness-analyze" in body and "$harness-work" in body
+    assert "The engineering harness owns the PRD, requirements and plans" in body
+    assert "write nothing" in body.lower()

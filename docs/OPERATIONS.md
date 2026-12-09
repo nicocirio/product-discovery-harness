@@ -2,20 +2,20 @@
 
 ## Observability
 
-CLI commands report every write, preserve error paths, and use non-zero exit
-codes for invalid contracts. No telemetry leaves a target repository.
+`setup` reports every write (or, with `--dry-run`, every planned write).
+`check` reports `file:line` errors and exits non-zero. No telemetry leaves a
+target repository.
 
 ## Performance
 
-Discovery validation is local and linear in the scoped files. Large repositories
-are constrained by `repository_scope` and ignored dependency/build directories.
+`where` runs a handful of git commands per local branch and finishes in about a
+second on a project with ~10 branches. `check` is linear in the memory files.
 
 ## Rollout
 
 Skills are globally symlinked into collision-safe namespaces. `stable` selects
-the newest tag and `latest` selects the default branch; updates repair links.
-Engineering compatibility export is manual and off by default; it refuses to
-overwrite an unmarked `informal.md`.
+the newest tag and `latest` selects the default branch. Updates repair links
+and remove links to skills that the installed version no longer ships.
 
 ## Releases
 
