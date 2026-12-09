@@ -1,334 +1,176 @@
 # Product Discovery Harness
 
-[English](README.md) · **Español**
+[Read in English](README.md)
 
-Product Discovery Harness convierte pensamiento de producto desordenado en decisiones durables y conectadas. Podés brainstormear libremente con un agente; las partes importantes quedan en el repo target como sesiones, oportunidades, features, decisiones, specs y evidencia.
+Memoria de producto para proyectos en los que trabajás de vez en cuando, con
+agentes de código (Claude Code, Codex).
 
-Sirve para responder: *¿qué queremos construir?, ¿para quién?, ¿qué ya decidimos?, ¿nos estamos repitiendo o contradiciendo?* Podés cambiar de opinión: el harness ayuda a dejar claro qué cambió, qué se solapa, qué se rechazó y por qué.
+Sirve para:
+- volver a un proyecto después de semanas;
+- entender en un minuto en qué estabas y qué ideas quedaron pendientes;
+- seguir avanzando sin contradecir por accidente lo que ya decidiste con
+  criterio.
 
-> **Complemento recomendado:** usa este harness para definir **qué** y **por qué** construir. Cuando una feature esté lista, usa el [Simon Initiative Engineering Harness](https://github.com/Simon-Initiative/harness) para analizar, diseñar, planificar, implementar y verificar **cómo** construirla. Es opcional: este repositorio nunca lo requiere ni lo modifica.
+Cambiar de opinión está bien; olvidar no.
 
-## Primero: skills versus comandos
+Todo es texto plano en tu repositorio, sin base de datos ni servicios. Funciona
+en español y en inglés.
 
-`$product-*` son **skills conversacionales** que se invocan con el agente dentro del repo target. No son comandos de shell. `product-harness ...` son comandos locales deterministas.
-
-```text
-# Pedir al agente
-$product-talk
-$product-reconcile <record-id>
-
-# Ejecutar en terminal
-product-harness landscape .
-product-harness validate .
-```
-
-## Modelo mental
+## Cómo funciona
 
 ```mermaid
 flowchart LR
-    A[Brainstorm libre] --> B[Sesión durable]
-    B --> C{Vale la pena trackearla?}
-    C -->|Todavía no o no| D[Conservar contexto o rechazar]
-    C -->|Sí| E[Oportunidad o feature]
-    E --> F[Reconciliar con pensamiento previo]
-    F --> G[Explorar experiencia]
-    G --> H[Spec de producto aceptado]
-    H --> I[Export opcional a Engineering Harness]
+    back["Volvés<br/>“¿en qué estaba?”"] --> resume["product-resume<br/>lee git + memoria"]
+    idea["Tenés una idea<br/>o decidís algo"] --> think["product-think<br/>la anota, cuida las decisiones"]
+    build["Querés construirla<br/>o ya se mergeó"] --> deliver["product-deliver<br/>pasa a ingeniería, cierra con merge"]
+    think --> memory[("docs/product-discovery/<br/>decisions.md · ideas.md")]
+    deliver --> memory
+    memory --> resume
+    deliver --> eng["Harness de ingeniería<br/>$harness-analyze / $harness-work"]
 ```
 
-No hay IDs `IDEA-*`: las ideas tempranas viven en sesiones. Se promueven solo si merecen atención durable: **OPP** para situación/problema/outcome, **FEATURE** para dirección concreta aceptada, **DEC** para una decisión explícita y **CURRENT** para evidencia de lo que existe hoy.
+Le hablás al agente como siempre. Tres skills toman el momento correcto:
 
-```mermaid
-flowchart TB
-    CODE[Código y runtime actuales] --> CURRENT[Evidencia de estado actual]
-    PD[Product Discovery] --> DISC[docs/product-discovery]
-    PD --> SPEC[docs/product-specs]
-    CURRENT --> DISC
-    SPEC -. export opcional .-> EXEC[docs/exec-plans]
-    ENG[Simon Initiative Engineering Harness] --> EXEC
-```
+| Decís | Skill | Qué pasa |
+|---|---|---|
+| "¿En qué estaba?" · "¿Qué ideas tengo pendientes?" | `$product-resume` | Te resume, sin escribir nada: <ul><li>qué está mergeado;</li><li>qué está implementado en una rama;</li><li>qué quedó a medias;</li><li>tus ideas abiertas.</li></ul> |
+| "Anotá esta idea" · "¿Y si…?" · "Decidí que…" · "Cambiemos la decisión de…" | `$product-think` | Anota ideas: solo pregunta si una se parece a otra que ya tenés. También las desarrolla y registra decisiones cuando las confirmás. |
+| "Construyamos esto" · "Pasalo a ingeniería" · "Ya se mergeó, marcalo como hecho" · "¿El código respeta lo que decidimos?" | `$product-deliver` | Te da el comando exacto para ingeniería. Cierra ideas solo cuando el trabajo está mergeado. Si se lo pedís, revisa que el código siga las decisiones. |
 
-El código describe comportamiento actual; los docs aceptados describen intención futura. Si difieren, hay una discrepancia para reconciliar.
+Una regla instalada en el `AGENTS.md` de tu proyecto hace que cualquier sesión
+del agente, incluido el trabajo de ingeniería, **te frene si un pedido choca
+con una decisión anterior**:
 
-## Instalalo una vez; usalo en muchos repositorios
+> ⚠️ **Ojo: esto choca con algo que decidiste.**
+> El 3 de octubre decidiste que **el modo sin conexión usa las mismas pantallas
+> que online** (DEC-057), porque dos interfaces terminaban divergiendo. En ese
+> momento descartaste un lector JavaScript aparte.
+> Lo que proponés volvería a ese lector.
+> ¿Qué hacemos?
+> 1. Mantener la decisión y ajustar la idea.
+> 2. Cambiar la decisión (queda registrado el motivo).
+> 3. Es otro caso (contame cómo).
 
-La instalación deja un checkout Git del harness en tu máquina y enlaza sus
-skills al directorio de skills de tu agente. No copia el harness dentro de cada
-repo de producto.
+Y "¿en qué estaba?" se ve así:
+
+> **Dónde quedaste** (último commit: 12 de octubre, rama `parser-v2-absorption`)
+> - 🔨 **Inicio del admin y gestión de ritmos**: implementado en `parser-v2-absorption`; falta la revisión antes del PR. No está mergeado.
+> - ✅ **Arreglo del autoscroll**: ya está en `main` (4 de octubre). La rama se puede borrar.
+>
+> **Ideas pendientes (16):**
+> - 💬 **Compartir un cancionero por link** (pensada en septiembre, 2 restricciones decididas): quedan preguntas sobre el vencimiento y el acceso sin conexión.
+> - 💡 **Modo ensayo con metrónomo** (anotada en noviembre): sin desarrollar.
+>
+> ¿Retomamos por la revisión del admin?
+
+## Qué queda en tu repositorio
+
+| Archivo | Qué guarda |
+|---|---|
+| `docs/product-discovery/decisions.md` | Las decisiones que no querés que se deshagan sin aviso: regla, motivo y alternativas descartadas |
+| `docs/product-discovery/ideas.md` | Cada idea y qué pasó con ella: 💡 anotada · 💬 pensada · 🔨 en ingeniería · ✅ hecha · ⏸️ pausada · ❌ descartada |
+| `docs/product-discovery/ideas/<idea>.md` | Detalle opcional: problema, objetivo, preguntas abiertas y restricciones decididas |
+| `AGENTS.md` (un bloque marcado) y `CLAUDE.md` (`@AGENTS.md`) | La regla que hace que los agentes usen la memoria |
+| `product-harness.yml` | El idioma de la memoria |
+
+El formato está en [docs/MEMORY_FORMAT.md](docs/MEMORY_FORMAT.md). Los
+nombres de los campos son fijos y en inglés; el contenido va en tu idioma.
+
+Los estados nunca se escriben a mano. El de cada idea se deduce de sus campos,
+y "hecho" significa mergeado a tu rama principal.
+
+## Instalar una vez
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/nicocirio/product-discovery-harness/main/install.sh | bash
 ```
 
-Instala el canal etiquetado `stable` en
-`~/.local/share/product-discovery-harness`, enlaza las skills bajo un namespace
-propio `product-discovery-harness` en `~/.agents/skills` y/o
-`~/.claude/skills`, y enlaza `product-harness` y sus comandos de mantenimiento
-en `~/.local/bin`. Asegurate de tener `~/.local/bin` en el `PATH` de tu shell.
+Qué instala:
+- el canal `stable` (la última versión etiquetada), en
+  `~/.local/share/product-discovery-harness`;
+- enlaces a las tres skills, en un espacio `product-discovery-harness` dentro de
+  `~/.agents/skills` y/o `~/.claude/skills`;
+- enlaces a `product-harness` y sus comandos de mantenimiento, en
+  `~/.local/bin`, que tiene que estar en tu `PATH`.
 
-Usá `latest` solo si querés la rama principal en lugar del tag más reciente:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/nicocirio/product-discovery-harness/main/install.sh | bash -s -- latest
-```
-
-Desde un checkout local, ejecutá `./bin/product-harness-install latest`.
+Si querés la rama principal en lugar de la última versión, usá
+`… | bash -s -- latest`. Desde una copia local del repo:
+`./bin/product-harness-install latest`.
 
 ```bash
-./bin/product-harness-update       # trae el canal elegido y repara links
-./bin/product-harness-status       # checkout, canal, versión y links rotos
+product-harness-update   # trae el canal elegido y repara enlaces (quita skills de versiones viejas)
+product-harness-status   # copia instalada, canal, versión y enlaces rotos
 ```
 
-Requiere Git, Bash, Python 3.10+ y red en la primera instalación para crear el
-runtime Python local. Podés usar `PRODUCT_HARNESS_REPO_URL` o
-`PRODUCT_HARNESS_REPO_PATH` para un fork o checkout propio. Para desinstalar,
-eliminá solo el namespace marcado `.product-harness-install-root` y,
-opcionalmente, el checkout.
+Requisitos: Git, Bash y Python 3.10 o superior.
 
-## Publicar una nueva versión del harness (maintainers)
-
-Por ahora los releases son manuales. Desde un checkout limpio y revisado de
-`main`:
+## Preparar cada proyecto
 
 ```bash
-make test
-make validate
-git diff --check
-# Actualizá version.json, pyproject.toml y CHANGELOG.md para vX.Y.Z.
-git add version.json pyproject.toml CHANGELOG.md
-git commit -m "Release vX.Y.Z"
-git tag -a vX.Y.Z -m "Release vX.Y.Z"
-git push origin main --follow-tags
+cd tu-proyecto
+product-harness setup --language Spanish   # o English
 ```
 
-No crees el tag si falla una puerta. `stable` instala el tag de release más
-reciente; `latest` sigue la rama principal y sirve para quien deliberadamente
-quiere cambios sin tag. Cuando el repositorio sea público, agregá el smoke test
-remoto anotado en el tracker de deuda técnica.
-
-## Bootstrap en cada repo target
-
-Después de instalar una vez, entrá al repositorio donde querés definir producto:
-
-```text
-$product-bootstrap --mode=auto
-$product-talk
-```
-
-Bootstrap crea el contexto durable de discovery del target. No instala skills,
-no modifica código de aplicación ni requiere Engineering Harness.
-
-## Empezá por acá: contale al harness qué tenés en mente
-
-No necesitás elegir la skill correcta antes de empezar. Usá `$product-talk` y
-describí la situación con lenguaje común. El facilitador aclara el problema,
-guarda una sesión concisa y recomienda el próximo foco útil cuando se vuelve
-claro. Nunca promueve una idea ni toma una decisión de producto en silencio.
-
-Las skills especializadas están para cuando querés profundizar. No son una
-checklist obligatoria.
-
-## Tus primeros diez minutos
-
-### Producto nuevo
-
-```text
-$product-bootstrap --mode=greenfield
-$product-talk
-```
-
-El facilitador lee el contexto, hace una pregunta útil y ayuda a decidir qué
-merece atención durable. Por ejemplo: “¿Qué situación o motivación te llevó a
-querer que este producto exista?”
-
-### Producto existente
-
-```text
-$product-bootstrap --mode=brownfield
-$product-audit
-$product-review-current-state
-$product-talk
-```
-
-Audit reconstruye evidencia provisional. Actualiza `current-state/` y conserva
-cada ejecución en `docs/product-discovery/audits/`; revisá la última evidencia
-con el owner antes de tratarla como baseline aceptado.
-
-## Ejemplo completo: reservas de turnos
-
-Imaginá que manejás una peluquería y decís:
-
-```text
-$product-talk
-
-“Quiero que los clientes reserven turnos sin escribirnos, y quiero que falten
-menos a sus turnos.”
-```
-
-El facilitador no debería saltar a una feature. Primero puede preguntar si lo
-más importante es reducir mensajes, ausencias o confusión en la agenda. Si
-aceptás que un problema merece seguimiento, el harness asigna el código; no lo
-inventás vos:
-
-```text
-Created opportunity:
-OPP-001 — Reduce missed appointments
-
-Next suggested focus: learn when and why appointments are missed.
-```
-
-Cuando volvés más adelante, encontrá el registro por título en vez de memorizar
-códigos:
-
-```text
-$product-landscape
-
-Active opportunities:
-- OPP-001 — Reduce missed appointments
-  Exploring · Last reviewed: 12 days ago
-```
-
-Recién entonces una skill que recibe un ID pasa a ser útil:
-
-```text
-$product-opportunity-explore OPP-001
-```
-
-> **Sobre los IDs:** el harness asigna los IDs `OPP-*`, `FEATURE-*` y `DEC-*`
-> cuando una idea se vuelve un registro durable. Usá `$product-landscape`
-> siempre que necesites encontrar uno de nuevo.
-
-## Elegí la profundidad según la decisión
-
-No hay un pipeline obligatorio. Empezá con `$product-talk`; seguí un camino más
-profundo solo cuando la pregunta pendiente lo requiera.
-
-| Si necesitás responder… | El próximo tipo de trabajo es… | Skill especializada, si la querés usar explícitamente |
-| --- | --- | --- |
-| “¿Qué duele realmente, para quién y con qué frecuencia?” | Entender la oportunidad | `$product-opportunity-explore OPP-001` |
-| “Hay varias formas distintas de resolverlo. ¿Cuál elegimos?” | Comparar modelos de interacción | `$product-experience-explore OPP-001`, luego `$product-experience-evaluate OPP-001` |
-| “Elegimos una dirección. ¿Qué promesa y límites de producto asumimos?” | Convertirla en feature candidata | `$product-feature-crystallize OPP-001` |
-| “Esto ya está claro y es de bajo riesgo.” | Mantener corta la conversación; pedir al facilitador que evalúe si una feature candidata está lista | `$product-talk` |
-
-Para la peluquería, explorar experiencia solo sirve si el modelo de reserva es
-una decisión real: el cliente puede elegir un horario libre, pedir uno para que
-el negocio confirme, o recibir horarios propuestos. Si eso ya está claro, no
-ejecutes exploración solo porque la skill existe.
-
-Volvé con `$product-resume`: lee el contexto local y sugiere la conversación o
-skill especializada de mayor impacto.
-
-## Qué significan los archivos
-
-| Si querés saber… | Leé… |
-| --- | --- |
-| Cómo avanzan las ideas | `docs/product-discovery/PRODUCT_LANDSCAPE.md` |
-| Qué se solapa o requiere alineación | `docs/product-discovery/CONSISTENCY_REPORT.md` |
-| Qué no está resuelto | `docs/product-discovery/STATUS.md` y `open-questions.md` |
-| Qué se decidió o rechazó | `docs/product-discovery/decisions/` |
-| Qué feature es canónica | `docs/product-specs/` |
-| Qué existe hoy | `docs/product-discovery/current-state/` |
-| Qué hace ingeniería | `docs/exec-plans/`, si se usa Engineering Harness |
-
-Product Discovery Harness es dueño de `product-discovery/`, `product-specs/`, `PRODUCT_SENSE.md` y `EXPERIENCE_SENSE.md`. Ingeniería es dueña de `exec-plans/` y los docs técnicos. Solo existe un export opcional y marcado de `informal.md`, que no sobrescribe trabajo de ingeniería sin marca.
-
-## Referencia de skills
-
-Usá esto solo cuando querés control directo. `$product-talk` y
-`$product-resume` son los puntos de entrada normales.
-
-| Intención | Skills | Para qué sirven |
-| --- | --- | --- |
-| Prepararse o retomar | `$product-bootstrap`, `$product-resume`, `$product-landscape` | Crear contexto, volver después de una pausa o encontrar registros durables por título. |
-| Pensar sin perder coherencia | `$product-talk`, `$product-focus`, `$product-synthesize`, `$product-reconcile`, `$product-review` | Explorar un tema, profundizarlo, consolidar sesiones, revelar solapamientos o revisar la cartera. |
-| Entender un producto existente | `$product-audit`, `$product-review-current-state` | Reconstruir y aceptar un baseline actual antes de proponer cambios. |
-| Dar forma a una dirección | `$product-opportunity-map`, `$product-opportunity-explore`, `$product-experience-north`, `$product-experience-explore`, `$product-experience-evaluate`, `$product-feature-crystallize` | Pasar de un outcome a una dirección de experiencia elegida y, recién entonces, una feature candidata. |
-| Preparar ejecución | `$product-slice`, `$product-handoff`, `$product-validate` | Definir releases por outcome, escribir el spec canónico y comprobar el contrato. |
-
-Los archivos bajo [`skills/`](skills/) contienen el protocolo completo; la tabla sirve para orientarte.
-
-## Ejemplos de output
-
-Son ilustrativos: IDs, palabras y paths reales vienen del target.
-
-### Conversación facilitada
-
-```text
-Entendimiento actual: querés que los clientes reserven sin escribir y que falten menos a los turnos.
-
-Pregunta: ¿qué outcome importa más el próximo mes: menos mensajes, menos ausencias o una agenda en la que el equipo confíe?
-```
-
-### Panorama y reconciliación
-
-```text
-Product landscape updated:
-- Records: 7
-- Require review: 2
-
-Needs attention:
-- OPP-001 — Reduce missed appointments
-  Exploring — Review needed: continue discovery
-  Last reviewed: 12 days ago
-```
-
-```text
-Possible overlap:
-- OPP-001 overlaps FEATURE-002
-  Rationale: both address how customers confirm and remember appointments.
-
-Question: Should OPP-001 extend FEATURE-002, remain distinct, or replace it?
-```
-
-Una idea vieja pide revisión; no se rechaza automáticamente. El agente puede detectar tensión, pero no puede fusionar, superseder, rechazar o aceptar un registro silenciosamente.
-
-### Handoff
-
-```text
-Canonical product spec created:
-docs/product-specs/guided-attention-queue.md
-
-Engineering export:
-Not created. Request --export-engineering when you want compatibility export.
-```
-
-El spec canónico funciona sin Engineering Harness. Con export explícito, el siguiente paso sugerido es `$harness-analyze docs/exec-plans/current/<epic>/<feature>`.
-
-## Usarlo con Simon Initiative Engineering Harness
-
-```text
-Product Discovery Harness
-  define usuarios, outcomes, experiencia, alcance y decisiones
-
-Simon Initiative Engineering Harness
-  analiza, diseña, planifica, implementa, revisa y verifica
-```
-
-El handoff es opcional. `$product-handoff` crea primero `docs/product-specs/<feature>.md`. Usá `--export-engineering` solo cuando quieras `informal.md` bajo `docs/exec-plans/`; nunca modifica PRDs, FDDs, planes, diseños, execution records u otros artefactos de ingeniería.
-
-## Comandos locales, seguridad y FAQ
-
-```bash
-product-harness bootstrap . --mode=auto
-product-harness detect .
-product-harness landscape .
-product-harness reconcile . --record OPP-001
-product-harness validate .
-make test
-make validate
-```
-
-`product-harness validate` revisa estructura, config, IDs, lifecycle, relaciones, paths, fechas y referencias. No toma decisiones de producto.
-
-**¿Todo brainstorming crea un registro?** No: lo libre vive en sesiones; solo lo promovido se vuelve oportunidad o feature.
-
-**¿Ganan docs o código?** Responden preguntas distintas: código/runtime describe presente y docs aceptados describen futuro deseado. La diferencia se reconcilia.
-
-**¿Modifica código o sistemas privados?** No. Audit es read-only fuera de docs y no requiere red privada.
-
-**¿Necesito Engineering Harness?** No. Es un complemento opcional desde el spec canónico hacia ejecución.
-
-## Desarrollo
+`setup` hace tres cosas:
+- crea `decisions.md` e `ideas.md`;
+- agrega la regla a `AGENTS.md`, entre `<!-- product-memory:start -->` y
+  `<!-- product-memory:end -->`;
+- la importa desde `CLAUDE.md`.
+
+Nunca toca nada fuera de sus marcadores, y correrlo de nuevo no cambia nada.
+`--dry-run` muestra qué haría.
+
+Si el proyecto usa la estructura anterior (con `STATUS.md`, oportunidades y
+features), `setup` se detiene y te manda a [docs/MIGRATION.md](docs/MIGRATION.md).
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `product-harness setup [dir]` | Instala la memoria y la regla. Se puede correr varias veces. |
+| `product-harness where [dir]` | Resumen de "¿en qué estaba?", de solo lectura y en una llamada. Ver la lista debajo. |
+| `product-harness check [dir]` | Valida decisiones e ideas: campos obligatorios, IDs, enlaces de reemplazo, rutas y cierres. |
+
+`where` junta:
+- el trabajo sin commitear;
+- los worktrees;
+- las ramas sin mergear, con los pasos abiertos de sus planes;
+- las ramas cuyos cambios ya están en main (un cherry-pick o un squash merge
+  cuentan como hecho);
+- las ideas abiertas.
+
+Con `--json`, la salida es para otras herramientas.
+
+Los agentes corren estos comandos solos; casi nunca los vas a necesitar.
+
+## Con el harness de ingeniería
+
+El [Engineering Harness de Simon Initiative](https://github.com/Simon-Initiative/harness)
+se ocupa de **cómo** se construye: PRD, requerimientos, planes y revisiones.
+Este harness se ocupa de **qué** querés y **por qué**. Se encuentran en dos
+puntos:
+
+- **El pase a ingeniería.** `$product-deliver` te da el comando exacto, por
+  ejemplo:
+  `$harness-analyze share-link from docs/product-discovery/ideas/share-link.md`.
+  Después enlaza el work item en la idea. Los documentos de ingeniería enlazan
+  la idea en lugar de copiarla.
+- **El freno.** La regla de `AGENTS.md` también aplica mientras trabajás con
+  `$harness-work`, `$harness-fixbug` y las demás.
+  - Un cambio técnico que rompe una decisión registrada se frena igual.
+  - Las decisiones que tomás durante ingeniería se registran en el momento, y
+    aplican solo a su rama hasta que se mergea.
+
+## Esfuerzo de razonamiento
+
+En Claude Code:
+- `product-resume` corre con esfuerzo `medium`, porque la evidencia ya viene
+  armada por `product-harness where`;
+- `product-think` y `product-deliver` corren con esfuerzo `high`.
+
+Codex ignora este campo y usa el esfuerzo que tenga configurado.
+
+## Desarrollo de este repositorio
 
 ```bash
 python3 -m venv .venv
@@ -337,4 +179,14 @@ make test
 make validate
 ```
 
-La versión vive en `version.json` y cambios visibles en `CHANGELOG.md`. Para desinstalar, eliminá solo namespaces `.product-harness-install-root` y, opcionalmente, el checkout instalado.
+Las versiones se publican a mano, desde un `main` limpio y revisado:
+1. correr los chequeos;
+2. actualizar `version.json`, `pyproject.toml` y `CHANGELOG.md`;
+3. commitear `Release vX.Y.Z`;
+4. etiquetar `vX.Y.Z`;
+5. pushear con `--follow-tags`.
+
+`stable` instala la última etiqueta.
+
+Para desinstalar, borrá solo los espacios marcados con
+`.product-harness-install-root` y, si querés, la copia instalada.

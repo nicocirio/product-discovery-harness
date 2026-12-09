@@ -10,13 +10,20 @@ def test_local_install_and_status(tmp_path):
     assert (command_dir / "product-harness-status").is_symlink()
     command_env = {**env, "PATH": f"{command_dir}:{env['PATH']}"}
     assert "Repo path:" in subprocess.run(["product-harness-status"],check=True,env=command_env,text=True,capture_output=True).stdout
-    link=home/".agents/skills/product-discovery-harness/product-bootstrap"; assert link.is_symlink()
+    namespace=home/".agents/skills/product-discovery-harness"
+    assert sorted(p.name for p in namespace.iterdir() if (namespace/p.name/"SKILL.md").exists()) == ["product-deliver","product-resume","product-think"]
+    link=namespace/"product-resume"; assert link.is_symlink()
     link.unlink(); subprocess.run(command,check=True,env=env,text=True,capture_output=True); assert link.is_symlink()
+    # Links to skills a previous version shipped are removed on reinstall.
+    stale=namespace/"product-talk"; stale.symlink_to(repo/"skills/talk")
+    subprocess.run(command,check=True,env=env,text=True,capture_output=True); assert not stale.is_symlink()
     assert "Repo path:" in subprocess.run([str(repo/"bin/product-harness-status")],check=True,env=env,text=True,capture_output=True).stdout
     cli=home/".agents/skills/product-discovery-harness/product-harness"
-    target=tmp_path/"target"
-    result=subprocess.run([str(cli),"bootstrap",str(target),"--mode=greenfield"],check=True,env=env,text=True,capture_output=True)
-    assert "Validation passed" in result.stdout and (target/"product-harness.yml").exists()
+    target=tmp_path/"target"; target.mkdir()
+    result=subprocess.run([str(cli),"setup",str(target)],check=True,env=env,text=True,capture_output=True)
+    assert "AGENTS.md" in result.stdout and (target/"product-harness.yml").exists()
+    result=subprocess.run([str(cli),"check",str(target)],check=True,env=env,text=True,capture_output=True)
+    assert "Memory check passed." in result.stdout
 
 
 def test_public_installer_runs_the_refreshed_local_installer(tmp_path):

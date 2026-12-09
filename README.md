@@ -1,405 +1,147 @@
 # Product Discovery Harness
 
-**English** · [Español](README.es.md)
+[Leer en español](README.es.md)
 
-Product Discovery Harness helps you turn messy product thinking into durable,
-connected decisions. You can brainstorm freely with an agent, but the useful
-parts of the conversation persist in your target repository as sessions,
-opportunities, features, decisions, product specs, and reviewable evidence.
+Product memory for projects you work on now and then, with coding agents
+(Claude Code, Codex).
 
-It is for answering questions such as: *What are we trying to build? Who is it
-for? What should change? What have we already decided? Are we repeating or
-contradicting ourselves?*
+Return to a project after weeks, understand in a minute where you left off and
+which ideas are still open, and keep moving without accidentally contradicting
+what you already decided with good reasons. Changing your mind is fine;
+forgetting is not.
 
-You are allowed to change your mind. The harness helps you do it consciously:
-it preserves what changed, what overlaps, what was rejected, and why.
+Everything is plain text in your repository, with no database or service. It
+works in English and Spanish.
 
-> **Recommended companion:** use this harness to define **what** and **why** to
-> build. When a feature is ready, use the [Simon Initiative Engineering
-> Harness](https://github.com/Simon-Initiative/harness) to analyze, design,
-> plan, implement, and verify **how** to build it. The integration is optional;
-> this repository never requires or modifies that harness.
-
-## Read this first: skills versus commands
-
-`$product-*` names are **conversational skills**: invoke them with your agent
-inside a target repository. They are not shell commands.
-
-`product-harness ...` names are **local CLI commands** used by skills and by
-you for deterministic operations such as bootstrapping, validation, landscape,
-and reconciliation.
-
-```text
-# Ask your agent
-$product-talk
-$product-reconcile <record-id>
-
-# Run in a terminal
-product-harness landscape .
-product-harness validate .
-```
-
-## The mental model
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Free brainstorming] --> B[Durable session]
-    B --> C{Worth tracking?}
-    C -->|Not yet or no| D[Keep session context or reject]
-    C -->|Yes| E[Opportunity or feature]
-    E --> F[Reconcile with prior thinking]
-    F --> G[Explore experience]
-    G --> H[Accepted product spec]
-    H --> I[Optional Engineering Harness export]
+    back["You come back<br/>“where was I?”"] --> resume["product-resume<br/>reads git + memory"]
+    idea["You have an idea<br/>or decide something"] --> think["product-think<br/>notes it, guards decisions"]
+    build["You want it built<br/>or it is merged"] --> deliver["product-deliver<br/>hands off, closes on merge"]
+    think --> memory[("docs/product-discovery/<br/>decisions.md · ideas.md")]
+    deliver --> memory
+    memory --> resume
+    deliver --> eng["Engineering Harness<br/>$harness-analyze / $harness-work"]
 ```
 
-Free thoughts do not get their own `IDEA-*` IDs. They belong in session
-summaries. Promote a thought only when it deserves durable attention:
+You talk to your agent normally. Three skills pick up the right moment:
 
-- **Opportunity (`OPP-xxx`)**: a user situation, problem, and desired outcome.
-- **Feature (`FEATURE-xxx`)**: an accepted, concrete product direction.
-- **Decision (`DEC-xxx`)**: an explicitly accepted product choice.
-- **Current capability (`CURRENT-xxx`)**: observed evidence of what exists now.
+| You say | Skill | What happens |
+|---|---|---|
+| "Where was I?" · "What ideas do I have pending?" | `$product-resume` | A short summary: what is merged, what is implemented on a branch, what was half-done, and your open ideas. It writes nothing. |
+| "Write this idea down" · "What if…" · "I've decided…" · "Let's change the decision on…" | `$product-think` | Notes ideas (asking only if one looks like an existing idea), develops them, and records decisions after you confirm. |
+| "Build it" · "Send it to engineering" · "It's merged, mark it done" · "Does the code follow our decisions?" | `$product-deliver` | Gives you the exact engineering command, closes ideas only when the work is merged, and runs an alignment check on request. |
 
-The harness keeps these truth layers distinct:
+A rule installed in your project's `AGENTS.md` makes every agent session, including
+engineering work, **stop you when a request clashes with an earlier
+decision**:
 
-```mermaid
-flowchart TB
-    CODE[Current code and runtime] --> CURRENT[Current-state evidence]
-    PD[Product Discovery] --> DISC[docs/product-discovery]
-    PD --> SPEC[docs/product-specs]
-    CURRENT --> DISC
-    SPEC -. optional compatibility export .-> EXEC[docs/exec-plans]
-    ENG[Simon Initiative Engineering Harness] --> EXEC
-```
+> ⚠️ **Careful: this clashes with something you decided.**
+> On 3 Oct you decided that **offline mode uses the same screens as online**
+> (DEC-057), because two interfaces kept diverging. You rejected a separate
+> JavaScript reader back then.
+> What you're proposing would bring that reader back.
+> What do we do?
+> 1. Keep the decision and adjust the idea.
+> 2. Change the decision (the reason gets recorded).
+> 3. It's a different case (tell me how).
 
-Code is evidence of current behavior; it is not automatically the future
-product specification. Accepted product docs express intended future behavior.
-When they differ, reconcile the discrepancy instead of silently choosing one.
+And "where was I?" looks like this:
 
-## Install once, then use it in many repositories
+> **Where you left off** (last commit: 12 Oct, branch `parser-v2-absorption`)
+> - 🔨 **Admin home and rhythm management**: implemented on `parser-v2-absorption`; review before the PR is pending. Not merged.
+> - ✅ **Autoscroll fix**: already on `main` (4 Oct). The branch can be deleted.
+>
+> **Pending ideas (16):**
+> - 💬 **Share a songbook via link** (thought through in September, 2 decided constraints): open questions about expiry and offline access.
+> - 💡 **Rehearsal mode with a metronome** (noted in November): not developed yet.
+>
+> Do you want to pick up with the admin review?
 
-Installing the harness puts one Git checkout on your machine and links its
-skills into your agent's skills directory. It does **not** copy the harness into
-each product repository.
+## What lives in your repository
+
+| File | What it holds |
+|---|---|
+| `docs/product-discovery/decisions.md` | Decisions you don't want silently undone: rule, reason, rejected alternatives |
+| `docs/product-discovery/ideas.md` | Every idea and what happened to it: 💡 noted · 💬 thought · 🔨 in engineering · ✅ done · ⏸️ paused · ❌ discarded |
+| `docs/product-discovery/ideas/<idea>.md` | Optional detail: problem, goal, open questions, decided constraints |
+| `AGENTS.md` (a marked block) and `CLAUDE.md` (`@AGENTS.md`) | The rule that makes agents use the memory |
+| `product-harness.yml` | The memory language |
+
+The format is described in [docs/MEMORY_FORMAT.md](docs/MEMORY_FORMAT.md).
+Status is never typed by hand: idea states are derived from their fields, and
+"done" means merged into your main branch.
+
+## Install once
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/nicocirio/product-discovery-harness/main/install.sh | bash
 ```
 
 This installs the tagged `stable` channel in
-`~/.local/share/product-discovery-harness`, links skills under an owned
+`~/.local/share/product-discovery-harness`. It links the three skills under a
 `product-discovery-harness` namespace in `~/.agents/skills` and/or
-`~/.claude/skills`, and links `product-harness` plus its maintenance commands
-in `~/.local/bin`. Ensure `~/.local/bin` is on your shell `PATH`.
-
-Use `latest` when you deliberately want the default branch instead of the newest
-tag:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/nicocirio/product-discovery-harness/main/install.sh | bash -s -- latest
-```
-
-From a local checkout, run `./bin/product-harness-install latest` instead.
+`~/.claude/skills`, and links `product-harness` and its maintenance commands
+in `~/.local/bin`, which should be on your `PATH`. Use `… | bash -s -- latest`
+for the default branch, or `./bin/product-harness-install latest` from a local
+checkout.
 
 ```bash
-./bin/product-harness-update       # fetch selected channel and repair links
-./bin/product-harness-status       # checkout, channel, version, and broken links
+product-harness-update   # fetch the selected channel and repair links (removes skills older versions shipped)
+product-harness-status   # checkout, channel, version, and broken links
 ```
 
-Requirements: Git, Bash, Python 3.10+, and network access on the first install
-to create the checkout-local Python runtime. Override
-`PRODUCT_HARNESS_REPO_URL` or `PRODUCT_HARNESS_REPO_PATH` for a fork or custom
-checkout. To uninstall, remove only the owned namespace marked
-`.product-harness-install-root` and optionally the checkout.
+Requirements: Git, Bash and Python 3.10+.
 
-## Release a new harness version (maintainers)
-
-Releases are manual for now. From a clean, reviewed `main` checkout:
+## Set up each project
 
 ```bash
-make test
-make validate
-git diff --check
-# Update version.json, pyproject.toml, and CHANGELOG.md for vX.Y.Z.
-git add version.json pyproject.toml CHANGELOG.md
-git commit -m "Release vX.Y.Z"
-git tag -a vX.Y.Z -m "Release vX.Y.Z"
-git push origin main --follow-tags
+cd your-project
+product-harness setup --language English   # or Spanish
 ```
 
-Do not create the tag if a gate fails. `stable` installs the newest release
-tag; `latest` follows the default branch and is for users who intentionally
-want untagged changes. After the repository is public, add the remote install
-smoke test recorded in the tech-debt tracker.
+`setup` creates `decisions.md` and `ideas.md`, adds the rule to `AGENTS.md`
+between `<!-- product-memory:start -->` and `<!-- product-memory:end -->`, and
+imports it from `CLAUDE.md`. It never touches anything outside its markers, and
+running it again changes nothing. `--dry-run` shows what it would do.
 
-## Bootstrap each target repository
+If the project uses the previous layout (with `STATUS.md`, opportunities and
+features), `setup` stops and points to [docs/MIGRATION.md](docs/MIGRATION.md).
 
-After installing once, enter the repository where you want to define a product:
+## Commands
 
-```text
-$product-bootstrap --mode=auto
-$product-talk
-```
+| Command | What it does |
+|---|---|
+| `product-harness setup [dir]` | Install the memory and the rule (idempotent) |
+| `product-harness where [dir]` | Read-only "where was I?" snapshot in one call: uncommitted work, worktrees, unmerged branches with open plan steps, branches already on main by patch (cherry-picks and squash merges count as done), and open ideas. `--json` for tools |
+| `product-harness check [dir]` | Validate decisions and ideas: required fields, IDs, supersede links, paths and closures |
 
-Bootstrap creates the target's durable product-discovery context. It does not
-install skills, modify application code, or require Engineering Harness.
+Agents run these commands themselves; you rarely need to.
 
-## Start here: tell the harness what is on your mind
-
-You do not need to choose the right skill before you start. Begin with
-`$product-talk` and describe the situation in ordinary language. The
-facilitator clarifies the problem, keeps a concise session, and recommends the
-next useful focus when one becomes clear. It never silently promotes an idea or
-makes a product decision for you.
-
-The specialist skills are there when you want to go deeper. They are not a
-checklist you must complete.
-
-## Your first ten minutes
-
-### A new product
-
-```text
-$product-bootstrap --mode=greenfield
-$product-talk
-```
-
-The facilitator reads the new repository context, asks one useful question, and
-helps decide what deserves durable attention. For example:
-
-```text
-What situation or motivation made you want this product to exist?
-```
-
-### An existing product
-
-```text
-$product-bootstrap --mode=brownfield
-$product-audit
-$product-review-current-state
-$product-talk
-```
-
-Audit reconstructs a provisional view of the current product from repository
-evidence. It refreshes `current-state/` and preserves each run in
-`docs/product-discovery/audits/`. Review the latest evidence with the owner
-before treating it as an accepted baseline.
-
-## A worked example: appointment booking
-
-Imagine you run a small salon and say:
-
-```text
-$product-talk
-
-“I want customers to book appointments without messaging us, and I want fewer
-missed appointments.”
-```
-
-The facilitator should not jump to a feature. It can first ask whether fewer
-messages, fewer missed appointments, or a clearer staff schedule is the most
-important outcome. If you agree that one problem deserves tracking, the harness
-assigns the identifier; you do not invent it:
-
-```text
-Created opportunity:
-OPP-001 — Reduce missed appointments
-
-Next suggested focus: learn when and why appointments are missed.
-```
-
-When you return later, find records by title instead of memorizing codes:
-
-```text
-$product-landscape
-
-Active opportunities:
-- OPP-001 — Reduce missed appointments
-  Exploring · Last reviewed: 12 days ago
-```
-
-Only now does an ID-taking skill become useful:
-
-```text
-$product-opportunity-explore OPP-001
-```
-
-> **About IDs:** the harness assigns `OPP-*`, `FEATURE-*`, and `DEC-*` IDs
-> when an idea becomes a durable record. Run `$product-landscape` whenever you
-> need to find one again.
-
-## Choose the depth that fits the decision
-
-There is no mandatory pipeline. Start with `$product-talk`; use a deeper path
-only when the unanswered question calls for it.
-
-| If you need to answer… | The next kind of work is… | A specialist skill, when you want it explicitly |
-| --- | --- | --- |
-| “What is actually painful, for whom, and how often?” | Understand the opportunity | `$product-opportunity-explore OPP-001` |
-| “There are several meaningfully different ways this could work. Which should we choose?” | Compare interaction models | `$product-experience-explore OPP-001`, then `$product-experience-evaluate OPP-001` |
-| “We chose a direction. What product promise and boundaries are we committing to?” | Make it a feature candidate | `$product-feature-crystallize OPP-001` |
-| “This is already clear and low-risk.” | Keep the conversation short; ask the facilitator whether a feature candidate is ready | `$product-talk` |
-
-For the salon, exploring experience is useful only if the booking model is a
-real decision: customers might choose an open slot, request a slot for staff
-confirmation, or receive proposed times. If that decision is already clear,
-do not run an exploration merely because the skill exists.
-
-Return at any time with `$product-resume`. It reads repository-local context and
-suggests the next highest-leverage conversation or specialized skill.
-
-## What the durable files mean
-
-| If you want to know… | Read… |
-| --- | --- |
-| How are product ideas progressing? | `docs/product-discovery/PRODUCT_LANDSCAPE.md` |
-| Which ideas overlap or need alignment? | `docs/product-discovery/CONSISTENCY_REPORT.md` |
-| What is unresolved? | `docs/product-discovery/STATUS.md` and `open-questions.md` |
-| What was decided or rejected? | `docs/product-discovery/decisions/` |
-| What product feature is canonical? | `docs/product-specs/` |
-| What currently exists? | `docs/product-discovery/current-state/` |
-| What is engineering doing? | `docs/exec-plans/`, when Engineering Harness is used |
-
-Product Discovery Harness owns `product-discovery/`, `product-specs/`,
-`PRODUCT_SENSE.md`, and `EXPERIENCE_SENSE.md`. Engineering workflows own
-`exec-plans/` and technical documentation. The only boundary is an optional,
-marked `informal.md` export; it never overwrites unmarked engineering work.
-
-## Skill reference
-
-Use this only when you want direct control. `$product-talk` and
-`$product-resume` are the normal starting points.
-
-| Intent | Skills | What they are for |
-| --- | --- | --- |
-| Set up or re-enter | `$product-bootstrap`, `$product-resume`, `$product-landscape` | Establish context, return after time away, or find durable records by title. |
-| Think and stay coherent | `$product-talk`, `$product-focus`, `$product-synthesize`, `$product-reconcile`, `$product-review` | Explore a topic, deepen it, consolidate sessions, surface overlap, or review the portfolio. |
-| Understand an existing product | `$product-audit`, `$product-review-current-state` | Build and accept a current-state baseline before proposing change. |
-| Shape a product direction | `$product-opportunity-map`, `$product-opportunity-explore`, `$product-experience-north`, `$product-experience-explore`, `$product-experience-evaluate`, `$product-feature-crystallize` | Move from an outcome to a selected experience direction and, only then, a feature candidate. |
-| Prepare execution | `$product-slice`, `$product-handoff`, `$product-validate` | Define outcome-oriented releases, write the canonical product spec, and check the contract. |
-
-Individual skill files under [`skills/`](skills/) contain the full operational
-protocol. The table is a routing guide, not a replacement for them.
-
-## Useful output examples
-
-These are illustrative outputs. They show the kind of guidance to expect; your
-IDs, wording, and files come from your target repository.
-
-### A facilitated conversation
-
-```text
-Current understanding:
-You want customers to book without messaging, while reducing missed appointments.
-
-Question:
-Which outcome matters most in the next month: fewer messages, fewer no-shows,
-or a schedule staff can trust?
-```
-
-### A product landscape
-
-```text
-Product landscape updated:
-- Records: 7
-- Require review: 2
-- Missing detail documents: 1
-
-Needs attention:
-- OPP-001 — Reduce missed appointments
-  Exploring — Review needed: continue discovery
-  Last reviewed: 12 days ago
-```
-
-An old record is a review signal, not an automatic reason to reject it.
-
-### A reconciliation prompt
-
-```text
-Possible overlap:
-- OPP-001 overlaps FEATURE-002
-  Rationale: both address how customers confirm and remember appointments.
-
-Question:
-Should OPP-001 extend FEATURE-002, remain distinct, or replace it?
-```
-
-The agent may identify a possible conflict, but it cannot silently merge,
-supersede, reject, or accept a record. Those are owner decisions.
-
-### A handoff
-
-```text
-Canonical product spec created:
-docs/product-specs/guided-attention-queue.md
-
-Engineering export:
-Not created. Request --export-engineering when you want compatibility export.
-```
-
-The canonical product spec works without Engineering Harness. If you explicitly
-request an export, the recommended next step is:
-
-```text
-$harness-analyze docs/exec-plans/current/<epic>/<feature>
-```
-
-## Using Simon Initiative Engineering Harness
+## With the Engineering Harness
 
 The [Simon Initiative Engineering Harness](https://github.com/Simon-Initiative/harness)
-is a natural next step after product definition:
+owns how things get built: PRDs, requirements, plans, reviews. This harness
+owns what you want and why. They meet at two points:
 
-```text
-Product Discovery Harness
-  defines users, outcomes, experience, scope, and product decisions
+- **Handoff:** `$product-deliver` gives you the exact command, for example
+  `$harness-analyze share-link from docs/product-discovery/ideas/share-link.md`,
+  and links the work item in the idea. Engineering documents link the idea
+  instead of copying it.
+- **The guard:** the rule in `AGENTS.md` also applies while you work with
+  `$harness-work`, `$harness-fixbug` and the rest. A technical change that
+  breaks a recorded decision is stopped the same way. Decisions made during
+  engineering are recorded on the spot, scoped to their branch until it is
+  merged.
 
-Simon Initiative Engineering Harness
-  analyzes, designs, plans, implements, reviews, and verifies the change
-```
+## Reasoning effort
 
-Product handoff is deliberately optional. `$product-handoff` creates the
-canonical `docs/product-specs/<feature>.md` first. Use
-`--export-engineering` only when you want a public compatibility file under
-`docs/exec-plans/`. It never edits PRDs, FDDs, plans, designs, execution
-records, or other engineering artifacts.
-
-## Local commands and validation
-
-```bash
-product-harness bootstrap . --mode=auto
-product-harness detect .
-product-harness landscape .
-product-harness reconcile . --record OPP-001
-product-harness validate .
-
-make test
-make validate
-```
-
-`product-harness validate` checks target structure, config, IDs, lifecycle,
-relations, paths, dates, and references. It does not make product decisions.
-
-## Safety, boundaries, and FAQ
-
-**Does the harness discard old ideas?** No. It marks them for review. You decide
-to revisit, defer, supersede, or reject them.
-
-**Does it turn every brainstorm into a record?** No. Free thoughts live in
-sessions. Only meaningful, promoted thoughts become opportunities or features.
-
-**Do docs or code win?** They answer different questions. Code/runtime evidence
-describes what exists now. Accepted product docs describe intended future
-behavior. A mismatch is a discrepancy to reconcile.
-
-**Can the agent decide for me?** It can challenge, organize, and propose. It
-cannot silently accept a product decision or resolve a relationship.
-
-**Does it modify application code or private systems?** No. Brownfield audit is
-read-only outside discovery documentation. No private-network access is needed.
-
-**Do I need Engineering Harness?** No. It is an optional companion. Product
-Discovery Harness remains useful from brainstorming through canonical specs.
+In Claude Code, `product-resume` runs at `medium` effort (the evidence comes
+pre-assembled by `product-harness where`), and `product-think` and
+`product-deliver` run at `high`. Codex ignores this field and uses its
+configured effort.
 
 ## Developing this repository
 
@@ -410,6 +152,8 @@ make test
 make validate
 ```
 
-Versioning lives in `version.json`; user-facing changes belong in
-`CHANGELOG.md`. To uninstall globally installed skills, remove only namespaces
-marked `.product-harness-install-root` and optionally the installed checkout.
+Releases are manual. From a clean, reviewed `main`: run the gates, update
+`version.json`, `pyproject.toml` and `CHANGELOG.md`, commit `Release vX.Y.Z`, tag
+`vX.Y.Z` and push with `--follow-tags`. `stable` installs the newest tag. To
+uninstall, remove only namespaces marked `.product-harness-install-root` and,
+optionally, the checkout.

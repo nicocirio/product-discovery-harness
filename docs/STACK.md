@@ -3,14 +3,15 @@
 ## Languages
 
 Python 3.10+ for the CLI, validation, and tests; POSIX-compatible Bash for
-installer entrypoints; Markdown, YAML, and JSON Schema for durable contracts.
+installer entrypoints; Markdown and YAML for durable memory.
 
 ## Frameworks
 
-The runtime is deliberately framework-free. PyYAML and jsonschema are the only
-runtime dependencies; pytest is used for automated tests.
+The runtime is deliberately framework-free. PyYAML is the only runtime
+dependency; pytest is used for automated tests.
 
 ## Storage
 
-Target repositories store discovery state as versioned files. No database,
+Target repositories store product memory as versioned Markdown files; git is
+the source of truth for progress. No database,
 service, secret, or remote API is required.

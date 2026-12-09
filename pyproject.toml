@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "product-discovery-harness"
-version = "0.1.1"
-description = "Installable product discovery skills and durable repository contract"
+version = "0.2.0"
+description = "Product memory for agent-assisted projects: decisions, ideas and where you left off"
 requires-python = ">=3.10"
-dependencies = ["PyYAML>=6.0", "jsonschema>=4.18"]
+dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
@@ -22,4 +22,4 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-product_discovery_harness = ["../../templates/**/*", "../../schemas/*.json"]
+product_discovery_harness = ["../../templates/**/*"]

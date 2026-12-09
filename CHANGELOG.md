@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+Breaking: memory-first redesign. See `docs/MIGRATION.md`.
+
+- Replace the 19 discovery skills and 4 agent personas with three skills:
+  - `product-resume` ("where was I?", read-only, medium effort);
+  - `product-think` (ideas and decisions, with the guard, high effort);
+  - `product-deliver` (engineering handoff, closure on merge, alignment check,
+    high effort).
+- New product memory format: `docs/product-discovery/decisions.md`, `ideas.md`
+  and `ideas/`. Idea states are derived; "done" means merged into the main
+  branch.
+- New commands:
+  - `product-harness setup` installs the memory and a "Product memory" rule
+    in the target's `AGENTS.md`, between markers, imported from `CLAUDE.md`;
+  - `product-harness where` gives a one-call "where was I?" snapshot with
+    patch-level merge detection (cherry-picks and squash merges count as done);
+  - `product-harness check` validates the memory.
+- Remove `bootstrap`, `audit`, `detect`, `landscape`, `reconcile`,
+  `validate`, handoff/`informal.md` export, the v0.1 target templates, JSON
+  schemas and the `jsonschema` dependency. `product-harness-validate` now
+  runs `check`.
+- Reinstalling removes links to skills that this version no longer ships.
+
 ## 0.1.1 — 2026-07-29
 
 - Expose `product-harness` and maintenance commands in `~/.local/bin` during

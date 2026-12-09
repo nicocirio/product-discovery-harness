@@ -13,7 +13,7 @@ product_harness_prepare_runtime() {
   local repo_path="$1"
   [[ -x "$repo_path/.venv/bin/python" ]] && return
   python3 -m venv "$repo_path/.venv"
-  "$repo_path/.venv/bin/pip" install "PyYAML>=6.0" "jsonschema>=4.18"
+  "$repo_path/.venv/bin/pip" install "PyYAML>=6.0"
 }
 product_harness_channel() { [[ "${1:-stable}" == stable || "${1:-stable}" == latest ]] || product_harness_die "channel must be stable or latest"; echo "${1:-stable}"; }
 product_harness_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1/version.json"; }
@@ -55,6 +55,11 @@ product_harness_link_target() {
   local repo_path="$1" namespace="$2" channel="$3" skill skill_name
   mkdir -p "$namespace"
   printf 'REPO_PATH=%s\nCHANNEL=%s\n' "$repo_path" "$channel" > "$namespace/.product-harness-install-root"
+  local link
+  for link in "$namespace"/*; do
+    # Drop links to skills this version no longer ships (e.g. the v0.1 product-* skills).
+    if [[ -L "$link" && "$(readlink "$link")" == "$repo_path/skills/"* && ! -f "$link/SKILL.md" ]]; then rm "$link"; fi
+  done
   for skill in "$repo_path"/skills/*; do
     [[ -f "$skill/SKILL.md" ]] || continue
     skill_name="$(sed -n 's/^name:[[:space:]]*//p' "$skill/SKILL.md" | head -1)"
