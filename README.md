@@ -81,9 +81,11 @@ curl -fsSL https://raw.githubusercontent.com/nicocirio/product-discovery-harness
 ```
 
 This installs the tagged `stable` channel in
-`~/.local/share/product-discovery-harness`. It links the three skills under a
-`product-discovery-harness` namespace in `~/.agents/skills` and/or
-`~/.claude/skills`, and links `product-harness` and its maintenance commands
+`~/.local/share/product-discovery-harness`. It links the three skills directly in
+`~/.agents/skills` and/or `~/.claude/skills` (as `product-resume`,
+`product-think` and `product-deliver`, so agents in any repository discover
+them), keeps its own files in a `product-discovery-harness` folder there, and
+links `product-harness` and its maintenance commands
 in `~/.local/bin`, which should be on your `PATH`. Use `… | bash -s -- latest`
 for the default branch, or `./bin/product-harness-install latest` from a local
 checkout.

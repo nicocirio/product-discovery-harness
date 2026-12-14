@@ -10,13 +10,21 @@ def test_local_install_and_status(tmp_path):
     assert (command_dir / "product-harness-status").is_symlink()
     command_env = {**env, "PATH": f"{command_dir}:{env['PATH']}"}
     assert "Repo path:" in subprocess.run(["product-harness-status"],check=True,env=command_env,text=True,capture_output=True).stdout
-    namespace=home/".agents/skills/product-discovery-harness"
-    assert sorted(p.name for p in namespace.iterdir() if (namespace/p.name/"SKILL.md").exists()) == ["product-deliver","product-resume","product-think"]
-    link=namespace/"product-resume"; assert link.is_symlink()
+    root=home/".agents/skills"; namespace=root/"product-discovery-harness"
+    # Skills sit directly under the skills root so agents discover them (one level deep).
+    assert sorted(p.name for p in root.iterdir() if (p/"SKILL.md").exists()) == ["product-deliver","product-resume","product-think"]
+    assert not any((p/"SKILL.md").exists() for p in namespace.iterdir())
+    link=root/"product-resume"; assert link.is_symlink()
     link.unlink(); subprocess.run(command,check=True,env=env,text=True,capture_output=True); assert link.is_symlink()
-    # Links to skills a previous version shipped are removed on reinstall.
-    stale=namespace/"product-talk"; stale.symlink_to(repo/"skills/talk")
-    subprocess.run(command,check=True,env=env,text=True,capture_output=True); assert not stale.is_symlink()
+    # Links to skills a previous version shipped are removed on reinstall, top-level or nested.
+    stale=root/"product-talk"; stale.symlink_to(repo/"skills/talk")
+    nested=namespace/"product-think"; nested.symlink_to(repo/"skills/think")
+    subprocess.run(command,check=True,env=env,text=True,capture_output=True)
+    assert not stale.is_symlink() and not nested.is_symlink()
+    # A same-named skill the user owns is never replaced.
+    (root/"product-think").unlink(); (root/"product-think").mkdir(); (root/"product-think"/"SKILL.md").write_text("mine")
+    result=subprocess.run(command,check=True,env=env,text=True,capture_output=True)
+    assert "skipping product-think" in result.stderr and (root/"product-think"/"SKILL.md").read_text() == "mine"
     assert "Repo path:" in subprocess.run([str(repo/"bin/product-harness-status")],check=True,env=env,text=True,capture_output=True).stdout
     cli=home/".agents/skills/product-discovery-harness/product-harness"
     target=tmp_path/"target"; target.mkdir()

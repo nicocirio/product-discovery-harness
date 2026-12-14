@@ -52,18 +52,29 @@ product_harness_namespace() {
   done
 }
 product_harness_link_target() {
-  local repo_path="$1" namespace="$2" channel="$3" skill skill_name
+  # Skills are linked directly under the skills root ($root/<skill-name>), because
+  # agents only discover <root>/<name>/SKILL.md one level deep. The namespace dir
+  # keeps the install marker, the CLI link and the repo-root link.
+  local repo_path="$1" namespace="$2" channel="$3" root skill skill_name link dest
+  root="$(dirname "$namespace")"
   mkdir -p "$namespace"
   printf 'REPO_PATH=%s\nCHANNEL=%s\n' "$repo_path" "$channel" > "$namespace/.product-harness-install-root"
-  local link
-  for link in "$namespace"/*; do
-    # Drop links to skills this version no longer ships (e.g. the v0.1 product-* skills).
-    if [[ -L "$link" && "$(readlink "$link")" == "$repo_path/skills/"* && ! -f "$link/SKILL.md" ]]; then rm "$link"; fi
+  for link in "$namespace"/* "$root"/*; do
+    [[ -L "$link" && "$(readlink "$link")" == "$repo_path/skills/"* ]] || continue
+    # Nested skill links (v0.2.0 layout) are invisible to agents; stale ones point
+    # to skills this version no longer ships (e.g. the v0.1 product-* skills).
+    if [[ "$(dirname "$link")" == "$namespace" || ! -f "$link/SKILL.md" ]]; then rm "$link"; fi
   done
   for skill in "$repo_path"/skills/*; do
     [[ -f "$skill/SKILL.md" ]] || continue
     skill_name="$(sed -n 's/^name:[[:space:]]*//p' "$skill/SKILL.md" | head -1)"
-    [[ -n "$skill_name" ]] && ln -sfn "$skill" "$namespace/$skill_name"
+    [[ -n "$skill_name" ]] || continue
+    dest="$root/$skill_name"
+    if [[ -e "$dest" || -L "$dest" ]] && ! [[ -L "$dest" && "$(readlink "$dest")" == "$repo_path/skills/"* ]]; then
+      echo "warning: skipping $skill_name; $dest exists and is not managed by product-harness" >&2
+      continue
+    fi
+    ln -sfn "$skill" "$dest"
   done
   ln -sfn "$repo_path/bin/product-harness" "$namespace/product-harness"
   ln -sfn "$repo_path" "$namespace/product-discovery-harness-root"

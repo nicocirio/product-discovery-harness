@@ -88,8 +88,10 @@ curl -fsSL https://raw.githubusercontent.com/nicocirio/product-discovery-harness
 Qué instala:
 - el canal `stable` (la última versión etiquetada), en
   `~/.local/share/product-discovery-harness`;
-- enlaces a las tres skills, en un espacio `product-discovery-harness` dentro de
-  `~/.agents/skills` y/o `~/.claude/skills`;
+- enlaces a las tres skills (`product-resume`, `product-think` y
+  `product-deliver`) directamente en `~/.agents/skills` y/o `~/.claude/skills`,
+  para que los agentes las encuentren desde cualquier repositorio; los archivos
+  propios del instalador quedan en una carpeta `product-discovery-harness` ahí;
 - enlaces a `product-harness` y sus comandos de mantenimiento, en
   `~/.local/bin`, que tiene que estar en tu `PATH`.
 

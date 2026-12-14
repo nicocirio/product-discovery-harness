@@ -18,6 +18,11 @@ Breaking: memory-first redesign. See `docs/MIGRATION.md`.
   - `product-harness where` gives a one-call "where was I?" snapshot with
     patch-level merge detection (cherry-picks and squash merges count as done);
   - `product-harness check` validates the memory.
+- The installer links each skill directly in the skills root
+  (`~/.claude/skills/product-think`, …) instead of nesting it inside the
+  `product-discovery-harness` folder, where agents could not discover it.
+  Reinstalling removes nested and stale v0.1 skill links and never replaces a
+  same-named skill it does not manage.
 - Remove `bootstrap`, `audit`, `detect`, `landscape`, `reconcile`,
   `validate`, handoff/`informal.md` export, the v0.1 target templates, JSON
   schemas and the `jsonschema` dependency. `product-harness-validate` now
